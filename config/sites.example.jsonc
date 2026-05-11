@@ -1,0 +1,30 @@
+{
+  // 巡回対象のGoogleアカウント。
+  // 実際のメールアドレスは config/sites.jsonc にのみ記載してください。
+  "accounts": [
+    "user@example.com"
+  ],
+  "sites": [
+    {
+      "siteId": "ExampleSite",
+      "baseUrl": "https://example.com/",
+      "api": {
+        "bonus": {
+          "method": "POST",
+          "url": "https://example.com/api/daily-bonus",
+          "headers": {
+            "content-type": "application/json"
+          }
+        },
+        "tickets": {
+          "method": "GET",
+          "url": "https://example.com/api/tickets",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "tickets": "tickets"
+        }
+      }
+    }
+  ]
+}

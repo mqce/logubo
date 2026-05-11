@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.logubo/
+.env
+.env.*
+config/sites.jsonc
+*.log
+.history/

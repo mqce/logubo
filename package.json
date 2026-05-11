@@ -1,0 +1,23 @@
+{
+  "name": "logubo",
+  "version": "0.1.0",
+  "description": "複数サイトを複数Googleアカウントで巡回し、特定APIを呼び出すCLIです。",
+  "private": true,
+  "bin": {
+    "logubo": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/cli.js",
+    "auth": "node dist/cli.js auth setup",
+    "auth:setup": "node dist/cli.js auth setup",
+    "run": "node dist/cli.js run"
+  },
+  "dependencies": {
+    "playwright": "^1.59.1"
+  },
+  "devDependencies": {
+    "@types/node": "^25.6.0",
+    "typescript": "^6.0.3"
+  }
+}
