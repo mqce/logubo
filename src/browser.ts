@@ -3,6 +3,7 @@ import { stdin as input, stdout as output } from "node:process";
 import { chromium } from "playwright";
 import type { BrowserContext, Page } from "playwright";
 import { ApiCallResult, ApiDefinition, Target } from "./types";
+import { pruneProfile } from "./profile-cleanup";
 import { ensureProfileRoot, getProfileDir } from "./session";
 
 export async function setupLoginSession(target: Target): Promise<void> {
@@ -20,6 +21,7 @@ export async function setupLoginSession(target: Target): Promise<void> {
     await waitForEnter();
 
     console.log(`[auth] プロファイルを保存しました: ${profileDir}`);
+    pruneProfileAfterUse(profileDir);
   } finally {
     await context.close();
   }
@@ -43,6 +45,7 @@ export async function withAuthenticatedPage<T>(
     });
   } finally {
     await context.close();
+    pruneProfileAfterUse(profileDir);
   }
 }
 
@@ -178,4 +181,31 @@ function getLaunchOptions(headless: boolean) {
 
 function isHeadlessRun(): boolean {
   return process.env.LOGUBO_HEADLESS !== "false";
+}
+
+function pruneProfileAfterUse(profileDir: string): void {
+  const result = pruneProfile(profileDir);
+  if (result.removedPaths.length === 0) {
+    return;
+  }
+
+  const freed = formatPruneBytes(result.freedBytes);
+  console.log(`[prune] ${profileDir} removed=${result.removedPaths.length} freed=${freed}`);
+}
+
+function formatPruneBytes(bytes: number): string {
+  if (bytes < 1024) {
+    return `${bytes} B`;
+  }
+
+  const units = ["KB", "MB", "GB"] as const;
+  let value = bytes / 1024;
+  let unitIndex = 0;
+
+  while (value >= 1024 && unitIndex < units.length - 1) {
+    value /= 1024;
+    unitIndex += 1;
+  }
+
+  return `${value.toFixed(value >= 10 ? 0 : 1)} ${units[unitIndex]}`;
 }

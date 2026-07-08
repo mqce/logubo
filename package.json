@@ -11,7 +11,8 @@
     "start": "node dist/cli.js",
     "auth": "node dist/cli.js auth setup",
     "auth:setup": "node dist/cli.js auth setup",
-    "run": "node dist/cli.js run"
+    "run": "node dist/cli.js run",
+    "clean": "node dist/cli.js profile prune"
   },
   "dependencies": {
     "playwright": "^1.59.1"

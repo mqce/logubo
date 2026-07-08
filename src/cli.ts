@@ -1,6 +1,8 @@
 #!/usr/bin/env node
+import path from "node:path";
 import { loadConfig, createTargets } from "./config";
 import { setupLoginSession, withAuthenticatedPage } from "./browser";
+import { formatPruneSummary, pruneProfile, pruneProfiles } from "./profile-cleanup";
 import { getProfileDir, hasSession } from "./session";
 import { ApiCallResult, RunFilters, Target } from "./types";
 
@@ -19,6 +21,11 @@ async function main(): Promise<void> {
     return;
   }
 
+  if (command === "profile prune") {
+    await pruneStoredProfiles(filters);
+    return;
+  }
+
   printHelp();
   process.exitCode = 1;
 }
@@ -32,6 +39,46 @@ async function setupAuth(targets: Target[]): Promise<void> {
 
     await setupLoginSession(target);
   }
+}
+
+async function pruneStoredProfiles(filters: RunFilters): Promise<void> {
+  const results = pruneProfiles({
+    siteId: filters.site,
+    account: filters.account,
+  });
+
+  for (const result of results) {
+    if (result.removedPaths.length === 0 && result.errors.length === 0) {
+      continue;
+    }
+
+    console.log(
+      `[prune] ${path.basename(result.profileDir)} removed=${result.removedPaths.length} freed=${formatBytes(result.freedBytes)}`,
+    );
+
+    for (const error of result.errors) {
+      console.error(`[prune] ${error}`);
+    }
+  }
+
+  console.log(`[prune] ${formatPruneSummary(results)}`);
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) {
+    return `${bytes} B`;
+  }
+
+  const units = ["KB", "MB", "GB"] as const;
+  let value = bytes / 1024;
+  let unitIndex = 0;
+
+  while (value >= 1024 && unitIndex < units.length - 1) {
+    value /= 1024;
+    unitIndex += 1;
+  }
+
+  return `${value.toFixed(value >= 10 ? 0 : 1)} ${units[unitIndex]}`;
 }
 
 async function runPatrol(targets: Target[]): Promise<void> {
@@ -183,12 +230,14 @@ function printHelp(): void {
   console.log(`Usage:
   logubo auth setup [--site SITE_ID] [--account EMAIL]
   logubo run [--site SITE_ID] [--account EMAIL]
+  logubo profile prune [--site SITE_ID] [--account EMAIL]
 
 Examples:
   npm run auth:setup
   npm run run
   npm run run -- --site MeltAI
-  npm run run -- --account user@example.com`);
+  npm run run -- --account user@example.com
+  npm run profile:prune`);
 }
 
 main().catch((error) => {
